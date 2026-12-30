@@ -1,9 +1,10 @@
 from typing import Dict, Any, Optional
 import logging
 from app.core.config import settings
-from app.services.llm.factory import get_llm_provider
+from app.services.llm.factory import get_llm_provider_with_fallback
 from app.services.agents.requirement_agent import PlannedQuestionSlot
 from app.services.agents.retrieval_agent import RetrievalResult
+from app.services.agents.refinement_agent import AcademicRefinementEngine
 
 logger = logging.getLogger("qagent.generation_agent")
 
@@ -98,11 +99,11 @@ OUTPUT JSON SCHEMA:
                     "co": slot.course_outcome,
                 },
             )
-            llm = get_llm_provider(override_provider)
+            llm = get_llm_provider_with_fallback(override_provider)
             result = await llm.generate_json(
                 prompt=user_prompt,
                 system_prompt=QuestionGenerationAgent.SYSTEM_PROMPT,
-                max_tokens=1024
+                max_tokens=4096
             )
             
             # Populate and enforce ground-truth slot parameters
@@ -132,6 +133,13 @@ OUTPUT JSON SCHEMA:
             result["sources"] = retrieval.source_documents
             if not result.get("source_topics"):
                 result["source_topics"] = retrieval.source_topics
+
+            if provider_name == "deterministic":
+                result = AcademicRefinementEngine.refine_question_payload(
+                    slot=slot,
+                    q_data=result,
+                    retrieved_context=retrieval.assembled_context,
+                )
 
             return result
 

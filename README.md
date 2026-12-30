@@ -168,3 +168,38 @@ python -m pytest backend/tests -v
 - Instructions & Section Structure
 - Tabular Question Breakdown with **Marks**, **Course Outcome (CO)**, and **Bloom Level**
 - Proper Margins, Wrap Boundaries, and Confidentiality Watermarks.
+
+---
+
+## 🗄️ Database Schema Overview
+
+QAgent uses SQLAlchemy Async ORM (SQLite locally at `data/academic_rag.db`, PostgreSQL in production via `DATABASE_URL`):
+- **`users`**: Faculty and Administrator accounts (`id`, `email`, `full_name`, `department`, `semester`, `role`, `hashed_password`, `is_active`).
+- **`courses`**: Academic subjects (`id`, `code`, `name`, `department`, `semester`, `academic_year`, `faculty_id`).
+- **`units`**: Syllabus units linked to a course (`id`, `course_id`, `unit_number`, `title`, `topics`).
+- **`course_outcomes`**: Accredited CO1–CO5 mappings (`id`, `course_id`, `code`, `description`, `target_bloom_level`).
+- **`resources` & `resource_chunks`**: Uploaded PDF/DOCX/TXT files and their cleaned, unit-tagged semantic chunks (`id`, `resource_id`, `chunk_index`, `content`, `unit_number`, `topic`).
+- **`question_papers`, `questions`, `validation_results`, `generation_sessions`**: Generated examination papers, per-question CO/Bloom/marks metadata, academic quality validation scores, and audit logs.
+
+---
+
+## 🔬 RAG-Only Deterministic Mode & Demonstration Guide
+
+To run completely offline without external LLM API keys or rate limits, set in `.env`:
+```env
+LLM_PROVIDER=deterministic
+LLM_FALLBACK_CHAIN=
+```
+1. **Start Backend:** `uvicorn asgi:app --host 127.0.0.1 --port 8000 --reload`
+2. **Start Frontend:** `npm --prefix frontend run dev` and open `http://localhost:5173`.
+3. **Demo Flow:** Sign in as Faculty → inspect **Faculty Profile** → upload or review unit notes in **Syllabus & Sources** → build a 20M or 70M blueprint in **Generate Paper** → execute the 5-Agent Synthesis Pipeline → inspect and export PDF in **Paper Studio**.
+
+### Verified Test Summary
+- **Backend Suite (`python -m pytest backend/tests -v`):** 85 passed, 2 skipped (live OpenRouter network tests), 0 failed.
+- **Frontend Build (`npm --prefix frontend run build`):** `tsc -b && vite build` passed (0 errors).
+- **Frontend Lint (`npm --prefix frontend run lint`):** 0 errors (23 pre-existing warnings).
+
+### Known Limitations
+- **Sparse unit content:** Units with insufficient indexed textbook/syllabus sentences are flagged `[FACULTY REVIEW REQUIRED]` rather than fabricated (e.g., CS401 Unit 1 requires uploading Unit 1 notes/syllabus).
+- **Deterministic phrasing:** In `LLM_PROVIDER=deterministic` mode, questions follow structured academic templates rather than free-form LLM prose.
+- **Cloud file storage:** `STORAGE_PROVIDER=local` on Render uses ephemeral disk for raw uploaded files (parsed chunks persist in PostgreSQL).

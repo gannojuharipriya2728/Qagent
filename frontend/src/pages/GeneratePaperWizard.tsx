@@ -433,7 +433,7 @@ export const GeneratePaperWizard: React.FC<GeneratePaperWizardProps> = ({
     };
 
     try {
-      const res = await api.post('/generate', payload);
+      const res = await api.post('/generate', payload, { timeout: 600000 });
       setStepsLog(res.data.steps_log || []);
       setGenerationDuration(res.data.duration_seconds);
       setIsGenerating(false);
@@ -443,7 +443,7 @@ export const GeneratePaperWizard: React.FC<GeneratePaperWizardProps> = ({
       }, 1800);
     } catch (err: any) {
       setIsGenerating(false);
-      setErrorMsg(err.response?.data?.detail || 'Generation failed. Please review settings.');
+      setErrorMsg(err.response?.data?.detail || err.message || 'Generation failed. Please review settings.');
     }
   };
 
@@ -522,7 +522,7 @@ export const GeneratePaperWizard: React.FC<GeneratePaperWizardProps> = ({
                 className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center space-x-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>+ Create New Course</span>
+                <span>Create New Course</span>
               </button>
             </div>
 
@@ -971,8 +971,8 @@ export const GeneratePaperWizard: React.FC<GeneratePaperWizardProps> = ({
               <div className="flex items-center justify-between">
                 <h3 className="font-extrabold uppercase tracking-wider text-slate-800">Difficulty Distribution (%)</h3>
                 <div className="flex items-center space-x-2">
-                  <span className={`font-extrabold px-2.5 py-0.5 rounded text-[11px] ${calculateDiffSum() === 100 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                    Sum: {calculateDiffSum()}% {calculateDiffSum() === 100 ? '✓' : '(Must = 100%)'}
+                  <span className={`font-semibold px-2 py-0.5 rounded text-[11px] ${calculateDiffSum() === 100 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>
+                    Sum: {calculateDiffSum()}% {calculateDiffSum() === 100 ? '(Valid)' : '(Must = 100%)'}
                   </span>
                   {calculateDiffSum() !== 100 && (
                     <button
@@ -1027,8 +1027,8 @@ export const GeneratePaperWizard: React.FC<GeneratePaperWizardProps> = ({
               <div className="flex items-center justify-between">
                 <h3 className="font-extrabold uppercase tracking-wider text-slate-800">Bloom's Taxonomy Levels (%)</h3>
                 <div className="flex items-center space-x-2">
-                  <span className={`font-extrabold px-2.5 py-0.5 rounded text-[11px] ${calculateBloomSum() === 100 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                    Sum: {calculateBloomSum()}% {calculateBloomSum() === 100 ? '✓' : '(Must = 100%)'}
+                  <span className={`font-semibold px-2 py-0.5 rounded text-[11px] ${calculateBloomSum() === 100 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>
+                    Sum: {calculateBloomSum()}% {calculateBloomSum() === 100 ? '(Valid)' : '(Must = 100%)'}
                   </span>
                   {calculateBloomSum() !== 100 && (
                     <button
@@ -1130,8 +1130,8 @@ export const GeneratePaperWizard: React.FC<GeneratePaperWizardProps> = ({
                   <div className="space-y-1.5 text-slate-700">
                     <div className="flex justify-between">
                       <span className="text-slate-500">Syllabus Grounding:</span>
-                      <span className="font-extrabold text-emerald-700">
-                        {courseSyllabusCount > 0 ? `${courseSyllabusCount} Syllabus Source(s) ✓` : 'Curriculum Grounded ✓'}
+                      <span className="font-semibold text-emerald-700">
+                        {courseSyllabusCount > 0 ? `${courseSyllabusCount} Syllabus Source(s)` : 'Curriculum Grounded'}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -1175,10 +1175,10 @@ export const GeneratePaperWizard: React.FC<GeneratePaperWizardProps> = ({
                 </button>
                 <button
                   onClick={handleStartGeneration}
-                  className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-500/25 flex items-center space-x-2 active:scale-98"
+                  className="px-5 py-2.5 bg-blue-700 hover:bg-blue-800 text-white rounded-md text-xs font-medium flex items-center space-x-2 transition-colors cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4 text-indigo-200" />
-                  <span>Execute 5-Agent AI Workflow</span>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Execute Synthesis Pipeline</span>
                 </button>
               </div>
             </div>

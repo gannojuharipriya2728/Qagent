@@ -206,8 +206,30 @@ class QuestionPaperPDFGenerator:
         story.append(Spacer(1, 8))
         story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#334155"), spaceAfter=10))
 
-        # 4. Group questions by section
+        # 4. Check for any unapproved faculty-review items
         questions = paper_data.get("questions", [])
+        has_review_items = any(
+            "FACULTY REVIEW REQUIRED" in (q.get("question_text") or "")
+            for q in questions
+        )
+        if has_review_items:
+            review_banner_style = ParagraphStyle(
+                'ReviewBanner',
+                parent=styles['Normal'],
+                fontSize=9,
+                leading=12,
+                alignment=TA_CENTER,
+                textColor=colors.HexColor("#991b1b"),
+                backColor=colors.HexColor("#fef2f2"),
+                borderPadding=6,
+                spaceAfter=8,
+            )
+            story.append(Paragraph(
+                "<b>DRAFT — CONTAINS ITEMS REQUIRING FACULTY REVIEW (NOT APPROVED FOR FINAL EXAMINATION)</b>",
+                review_banner_style,
+            ))
+
+        # Group questions by section
         sections_map = {}
         for q in questions:
             sec = q.get("section_name", "Section A")
@@ -241,11 +263,14 @@ class QuestionPaperPDFGenerator:
                 if sub_qs and isinstance(sub_qs, list) and len(sub_qs) > 0:
                     sub_parts_html = []
                     for sq in sub_qs:
-                        sq_part = sq.get("part", "a")
-                        sq_text = sq.get("question_text", "").replace("\n", "<br/>")
+                        sq_part = sq.get("part") or sq.get("letter", "a")
+                        sq_text = (sq.get("question_text") or sq.get("text", "")).replace("\n", "<br/>")
                         sq_marks = sq.get("marks", "")
                         sub_parts_html.append(f"<b>({sq_part})</b> {sq_text} <i>[{sq_marks}M]</i>")
                     q_text = "<br/>".join(sub_parts_html)
+
+                if "FACULTY REVIEW REQUIRED" in q_text:
+                    q_text = f"<font color='#991b1b'><b>{q_text}</b></font>"
 
                 table_rows.append([
                     Paragraph(f"<b>{q_num}</b>", q_num_style),

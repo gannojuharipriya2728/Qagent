@@ -249,6 +249,10 @@ class Settings(BaseSettings):
     # Ollama Local Provider Settings (Optional)
     OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
     OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "mistral")
+
+    # Optional Ordered Fallback Chain (comma-separated: provider:model)
+    # Example: openrouter:openrouter/free,nvidia:nvidia/nemotron-3.5-bolt-e4b,ollama:mistral
+    LLM_FALLBACK_CHAIN: str = os.getenv("LLM_FALLBACK_CHAIN", "")
     
     # Database & Storage Paths
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./data/academic_rag.db")

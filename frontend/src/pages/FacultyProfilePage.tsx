@@ -1,17 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { api, type FacultyProfile, type FacultyProfileUpdate } from '../api/client';
-import { 
-  UserCheck, 
-  BookOpen, 
-  Building, 
-  Mail, 
-  ArrowRight, 
-  Edit3, 
-  CheckCircle2, 
-  ShieldCheck, 
-  Sparkles,
-  Award,
-  Layers
+import {
+  UserCheck,
+  BookOpen,
+  Building,
+  Mail,
+  ArrowRight,
+  Edit3,
+  CheckCircle2,
+  ShieldCheck,
+  Layers,
 } from 'lucide-react';
 
 interface FacultyProfilePageProps {
@@ -27,7 +25,7 @@ export const FacultyProfilePage: React.FC<FacultyProfilePageProps> = ({ onContin
   const [editForm, setEditForm] = useState<FacultyProfileUpdate>({
     full_name: '',
     department: '',
-    semester: 'Semester V'
+    semester: 'Semester V',
   });
   const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
 
@@ -70,10 +68,10 @@ export const FacultyProfilePage: React.FC<FacultyProfilePageProps> = ({ onContin
 
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center">
+      <div className="min-h-[60vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-slate-600 font-medium text-sm">Loading Faculty & Academic Profile...</p>
+          <div className="w-7 h-7 border-2 border-blue-700 border-t-transparent rounded-full animate-spin" />
+          <p className="text-slate-600 font-medium text-xs">Loading faculty profile...</p>
         </div>
       </div>
     );
@@ -81,13 +79,14 @@ export const FacultyProfilePage: React.FC<FacultyProfilePageProps> = ({ onContin
 
   if (error || !profile) {
     return (
-      <div className="max-w-3xl mx-auto py-12 px-4">
-        <div className="bg-rose-50 border border-rose-200 text-rose-800 p-6 rounded-2xl flex flex-col items-center text-center">
-          <p className="font-semibold mb-2">Error Loading Profile</p>
-          <p className="text-sm text-rose-600 mb-4">{error || 'Faculty profile not found.'}</p>
-          <button 
+      <div className="max-w-3xl mx-auto py-10 px-4">
+        <div className="bg-rose-50 border border-rose-200 text-rose-800 p-6 rounded-lg flex flex-col items-center text-center">
+          <p className="font-semibold text-sm mb-1">Error Loading Profile</p>
+          <p className="text-xs text-rose-600 mb-4">{error || 'Faculty profile not found.'}</p>
+          <button
+            type="button"
             onClick={fetchProfile}
-            className="px-4 py-2 bg-rose-600 text-white rounded-lg text-sm font-medium hover:bg-rose-700"
+            className="px-4 py-2 bg-rose-600 text-white rounded-md text-xs font-medium hover:bg-rose-700 cursor-pointer"
           >
             Retry
           </button>
@@ -97,146 +96,153 @@ export const FacultyProfilePage: React.FC<FacultyProfilePageProps> = ({ onContin
   }
 
   return (
-    <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6">
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white p-8 rounded-3xl shadow-xl relative overflow-hidden mb-8">
-        <div className="absolute right-0 top-0 translate-x-12 -translate-y-8 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/30 border border-indigo-400/30 text-indigo-200 text-xs font-medium mb-4">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            Verified Faculty Profile
+    <div className="max-w-5xl mx-auto py-6 sm:py-8 px-4 sm:px-6 space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+          <div className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 mb-1">
+            <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>Verified Faculty Account</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-2">
-            Faculty Profile & Academic Subjects
+          <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
+            Faculty Profile &amp; Assigned Subjects
           </h1>
-          <p className="text-indigo-200 text-sm max-w-xl">
-            View and manage your academic profile, active teaching semester, and assigned subjects.
+          <p className="text-xs text-slate-500 mt-0.5">
+            Manage your institutional profile, active teaching semester, and course assignments.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => onContinue()}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0"
+        >
+          <span>Continue to Dashboard</span>
+          <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+        </button>
       </div>
 
       {saveSuccess && (
-        <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl flex items-center gap-3 animate-fade-in text-sm font-medium">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-          Faculty profile updated successfully!
+        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-md flex items-center gap-2 text-xs font-medium">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" strokeWidth={1.75} />
+          <span>Faculty profile updated successfully.</span>
         </div>
       )}
 
       {/* Profile Details Card */}
-      <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm p-6 sm:p-8 mb-8 backdrop-blur-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-100 gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center text-white text-xl font-bold shadow-md shadow-indigo-200">
+      <div className="bg-white border border-slate-200 rounded-lg p-5 sm:p-6 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-5 border-b border-slate-200 gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-lg bg-slate-900 text-white flex items-center justify-center text-base font-semibold shrink-0">
               {profile.full_name?.charAt(0) || 'F'}
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">{profile.full_name}</h2>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-md mt-1">
-                <Award className="w-3.5 h-3.5" />
+              <h2 className="text-base font-semibold text-slate-900">{profile.full_name}</h2>
+              <span className="inline-block text-[11px] font-medium text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded mt-0.5 capitalize">
                 {profile.role || 'Faculty'}
               </span>
             </div>
           </div>
           <button
+            type="button"
             onClick={() => setIsEditing(!isEditing)}
-            className="inline-flex items-center gap-2 px-4 py-2 border border-slate-300 hover:border-indigo-400 text-slate-700 hover:text-indigo-700 rounded-xl text-sm font-medium transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-md text-xs font-medium transition-colors cursor-pointer self-start sm:self-auto"
           >
-            <Edit3 className="w-4 h-4" />
-            {isEditing ? 'Cancel Edit' : 'Edit Profile'}
+            <Edit3 className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>{isEditing ? 'Cancel Edit' : 'Edit Profile'}</span>
           </button>
         </div>
 
         {isEditing ? (
-          <form onSubmit={handleUpdate} className="py-6 space-y-4 max-w-lg">
+          <form onSubmit={handleUpdate} className="space-y-4 max-w-lg">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Faculty Name
-              </label>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Faculty Name</label>
               <input
                 type="text"
                 required
                 value={editForm.full_name}
                 onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm text-slate-900"
+                className="w-full px-3 py-2 rounded-md border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Department
-                </label>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Department</label>
                 <input
                   type="text"
                   required
                   value={editForm.department}
                   onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm text-slate-900"
+                  className="w-full px-3 py-2 rounded-md border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Semester
-                </label>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Semester</label>
                 <input
                   type="text"
                   required
                   value={editForm.semester || 'Semester V'}
                   onChange={(e) => setEditForm({ ...editForm, semester: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm text-slate-900"
+                  className="w-full px-3 py-2 rounded-md border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
                 />
               </div>
             </div>
-            <div className="flex gap-3 pt-2">
+            <div className="flex gap-2.5 pt-1">
               <button
                 type="submit"
-                className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-md shadow-indigo-200 transition-colors cursor-pointer"
+                className="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-md text-xs font-medium transition-colors cursor-pointer"
               >
                 Save Changes
               </button>
               <button
                 type="button"
                 onClick={() => setIsEditing(false)}
-                className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition-colors cursor-pointer"
+                className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-md text-xs font-medium transition-colors cursor-pointer"
               >
                 Cancel
               </button>
             </div>
           </form>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 py-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             <div className="space-y-1">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                <Building className="w-3.5 h-3.5" /> Department
+              <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <Building className="w-3.5 h-3.5" strokeWidth={1.75} /> Department
               </span>
-              <p className="text-sm font-medium text-slate-800">{profile.department || 'Not Assigned'}</p>
+              <p className="text-sm font-medium text-slate-900">
+                {profile.department || 'Not Assigned'}
+              </p>
             </div>
             <div className="space-y-1">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5" /> Active Semester
+              <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5" strokeWidth={1.75} /> Active Semester
               </span>
-              <p className="text-sm font-medium text-slate-800">{profile.semester || 'Semester V'}</p>
+              <p className="text-sm font-medium text-slate-900">
+                {profile.semester || 'Semester V'}
+              </p>
             </div>
             <div className="space-y-1">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5" /> Faculty Email
+              <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5" strokeWidth={1.75} /> Faculty Email
               </span>
-              <p className="text-sm font-medium text-slate-800 truncate">{profile.email}</p>
+              <p className="text-sm font-medium text-slate-900 truncate">{profile.email}</p>
             </div>
             <div className="space-y-1">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5" /> Faculty ID
+              <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <UserCheck className="w-3.5 h-3.5" strokeWidth={1.75} /> Faculty ID
               </span>
-              <p className="text-sm font-medium text-slate-800">{profile.faculty_id || `FAC-${profile.id.toString().padStart(4, '0')}`}</p>
+              <p className="text-sm font-mono font-medium text-slate-900">
+                {profile.faculty_id || `FAC-${profile.id.toString().padStart(4, '0')}`}
+              </p>
             </div>
           </div>
         )}
 
         {/* Assigned Subjects Section */}
-        <div className="pt-6 border-t border-slate-100">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-indigo-600" />
-              My Subjects ({profile.courses_assigned?.length || 0})
+        <div className="pt-5 border-t border-slate-200">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-xs font-semibold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+              <BookOpen className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.75} />
+              <span>Assigned Subjects ({profile.courses_assigned?.length || 0})</span>
             </h3>
           </div>
 
@@ -246,50 +252,41 @@ export const FacultyProfilePage: React.FC<FacultyProfilePageProps> = ({ onContin
                 <div
                   key={course.id}
                   onClick={() => onContinue(course.id)}
-                  className="p-4 rounded-2xl border border-slate-200/80 hover:border-indigo-300 bg-slate-50/50 hover:bg-indigo-50/30 transition-all cursor-pointer group flex items-center justify-between"
+                  className="p-4 rounded-lg border border-slate-200 hover:border-blue-400 bg-slate-50 hover:bg-white transition-colors cursor-pointer group flex items-center justify-between gap-3"
                 >
-                  <div>
-                    <div className="flex items-center space-x-2">
-                      <span className="text-xs font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-mono font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
                         {course.code}
                       </span>
-                      <span className="text-[11px] text-slate-500 font-semibold">{course.semester}</span>
+                      <span className="text-[11px] text-slate-500 font-medium">
+                        {course.semester}
+                      </span>
                     </div>
-                    <h4 className="text-sm font-semibold text-slate-900 group-hover:text-indigo-900 transition-colors mt-1">
+                    <h4 className="text-sm font-semibold text-slate-900 mt-1.5 truncate">
                       {course.name}
                     </h4>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Dept: {profile.department} • AY: {course.academic_year || '2026-27'}
+                    <p className="text-xs text-slate-500 mt-0.5 truncate">
+                      {profile.department} • AY {course.academic_year || '2026-27'}
                     </p>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all flex-shrink-0" />
+                  <ArrowRight
+                    className="w-4 h-4 text-slate-400 group-hover:text-blue-700 shrink-0"
+                    strokeWidth={1.75}
+                  />
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-8 px-4 bg-slate-50/60 rounded-2xl border border-dashed border-slate-200">
-              <p className="text-sm text-slate-500 mb-2">No subjects assigned yet.</p>
-              <p className="text-xs text-slate-400">You can create or configure subjects in the Dashboard.</p>
+            <div className="text-center py-8 px-4 bg-slate-50 rounded-lg border border-dashed border-slate-300">
+              <p className="text-sm text-slate-600 mb-1">No subjects assigned yet.</p>
+              <p className="text-xs text-slate-400">
+                Create or configure subjects in the Academic Dashboard.
+              </p>
             </div>
           )}
         </div>
       </div>
-
-      {/* Action Footer */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
-        <div className="flex items-center gap-2 text-slate-600 text-xs">
-          <Sparkles className="w-4 h-4 text-amber-500" />
-          <span>Profile verified? Proceed to your active dashboard to upload syllabi and generate examination papers.</span>
-        </div>
-        <button
-          onClick={() => onContinue()}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-semibold shadow-lg shadow-indigo-200 transition-all transform hover:-translate-y-0.5 cursor-pointer"
-        >
-          <span>Continue to Dashboard</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
     </div>
   );
 };
-

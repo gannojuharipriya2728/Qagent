@@ -11,16 +11,42 @@ class ProcessedDocument:
         self.metadata = metadata
 
 class DocumentProcessor:
-    @staticmethod
-    def clean_text(text: str) -> str:
+    _BOILERPLATE_LINE_PATTERNS = [
+        re.compile(r'^\s*page\s*\d+(?:\s*(?:of|/)\s*\d+)?\s*$', re.IGNORECASE),
+        re.compile(r'^\s*---\s*section\s+[a-z0-9]+.*---\s*$', re.IGNORECASE),
+        re.compile(r'^\s*section\s*[-:]?\s*[a-z]\b.*(?:\(compulsory\)|\(descriptive\)|marks)?\s*$', re.IGNORECASE),
+        re.compile(r'^\s*(?:max\.?\s*marks|duration|time\s*allowed|instructions)\s*:', re.IGNORECASE),
+        re.compile(r'^\s*answer\s+(?:all|any)\s+(?:\d+|one|two|three|four|five)\s+questions?', re.IGNORECASE),
+        re.compile(r'^\s*(?:part\s*\(?[a-z]\)?\s*[:\-]?\s*\d+\s*marks?|q\.?\s*no\.?\s*question\s+description)\s*$', re.IGNORECASE),
+        re.compile(r'^\s*(?:course\s+code|course\s+name|assigned\s+course)\s*:\s*.*$', re.IGNORECASE),
+        re.compile(r'^\s*verified\s+by\s+qagent\b.*$', re.IGNORECASE),
+    ]
+
+    @classmethod
+    def clean_text(cls, text: str) -> str:
         if not text:
             return ""
-        # Remove null bytes, fix excessive newlines and whitespace
+        # Remove null bytes, normalize line endings and inline whitespace
         text = text.replace('\x00', ' ')
         text = re.sub(r'\r\n', '\n', text)
-        text = re.sub(r'[ \t]+', ' ', text)
-        text = re.sub(r'\n{3,}', '\n\n', text)
-        return text.strip()
+
+        cleaned_lines: List[str] = []
+        for raw_line in text.split('\n'):
+            line = re.sub(r'[ \t]+', ' ', raw_line).strip()
+            if not line:
+                cleaned_lines.append('')
+                continue
+            # Strip inline marks/question-number prefixes like "[5M]" or "1."
+            line = re.sub(r'\[\s*\d+\s*(?:M|Marks?)\s*\]', '', line, flags=re.IGNORECASE).strip()
+            if any(pat.match(line) for pat in cls._BOILERPLATE_LINE_PATTERNS):
+                continue
+            if line.lower() in {"assigned course", "curriculum syllabus", "long answer", "short answer"}:
+                continue
+            cleaned_lines.append(line)
+
+        result = '\n'.join(cleaned_lines)
+        result = re.sub(r'\n{3,}', '\n\n', result)
+        return result.strip()
 
     @classmethod
     def process_pdf(cls, file_path: str) -> ProcessedDocument:
