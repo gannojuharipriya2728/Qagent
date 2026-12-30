@@ -52,9 +52,10 @@ class NvidiaProvider(BaseLLMProvider):
         system_prompt: Optional[str] = None,
         temperature: float = 0.2,
         top_p: float = 0.9,
-        max_tokens: int = 4096,
-        max_retries: int = 3,
-        response_format: Optional[Dict[str, str]] = None
+        max_tokens: int = 1536,
+        max_retries: int = 2,
+        response_format: Optional[Dict[str, str]] = None,
+        disable_thinking: bool = False
     ) -> str:
         self._validate_configuration()
 
@@ -72,20 +73,22 @@ class NvidiaProvider(BaseLLMProvider):
         }
         if response_format:
             payload["response_format"] = response_format
+        if disable_thinking:
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
 
         headers = self._get_headers()
         last_error = None
 
         for attempt in range(1, max_retries + 1):
             try:
-                async with httpx.AsyncClient(timeout=httpx.Timeout(90.0, connect=15.0)) as client:
+                async with httpx.AsyncClient(timeout=httpx.Timeout(45.0, connect=10.0)) as client:
                     response = await asyncio.wait_for(
                         client.post(
                             self.endpoint,
                             headers=headers,
                             json=payload
                         ),
-                        timeout=90.0
+                        timeout=45.0
                     )
 
                     if response.status_code == 200:
@@ -152,7 +155,8 @@ class NvidiaProvider(BaseLLMProvider):
             prompt=prompt,
             system_prompt=json_system_prompt,
             temperature=temperature,
-            max_tokens=max_tokens
+            max_tokens=min(max_tokens, 1536),
+            disable_thinking=True
         )
         return self._extract_json_from_text(raw_text)
 

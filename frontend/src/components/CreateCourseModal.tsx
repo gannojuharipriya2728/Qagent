@@ -425,7 +425,7 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
                   disabled={isSubmitting}
                   className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-[11px] shadow-xs cursor-pointer disabled:opacity-50"
                 >
-                  ⚡ Overwrite & Save Course Details
+                  Overwrite &amp; Save Course Details
                 </button>
                 {isAdmin && (
                   <button
@@ -434,7 +434,7 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
                     disabled={isSubmitting}
                     className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-bold text-[11px] shadow-xs cursor-pointer disabled:opacity-50"
                   >
-                    🗑️ Wipe All Database Data
+                    Wipe All Database Data
                   </button>
                 )}
               </div>

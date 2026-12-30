@@ -89,46 +89,54 @@ class AgenticGenerationOrchestrator:
             details={"slots_count": len(planned_slots)}
         )
 
-        # 3. Agent 2 to Agent 5: Retrieval, Generation, Validation, Revision Loop
+        # 3. Agent 2 to Agent 5: Concurrent Retrieval & Generation, then Sequential Validation/Revision
+        import asyncio
+        from app.core.config import settings
+
         generated_questions_data = []
         accepted_question_texts: List[str] = []
         unit_coverage_counts: Dict[int, int] = {u: 0 for u in available_unit_nums}
+        # Request-scoped diversification state (never shared across requests)
+        used_chunk_ids: set[str] = set()
+        used_topics: set[str] = set()
+        retrieval_lock = asyncio.Lock()
+        semaphore = asyncio.Semaphore(2)
 
-        for slot in planned_slots:
-            # Agent 2: Retrieval
-            log_step(
-                step_name=f"RAG Retrieval (Q{slot.question_number})",
-                agent_name="Agent 2 — Retrieval Agent",
-                status="started",
-                message=f"Retrieving vector chunks for Unit {slot.unit_number} ({slot.bloom_level} / {slot.course_outcome})..."
-            )
-            unit_topics = unit_map.get(slot.unit_number, f"Unit {slot.unit_number} curriculum")
-            retrieval_res = await RAGRetrievalAgent.retrieve_context_for_slot(
-                slot=slot,
-                course_id=course.id,
-                unit_topics=unit_topics,
-                top_k=request.top_k_sources
-            )
+        async def _retrieve_and_generate(slot):
+            async with semaphore:
+                unit_topics = unit_map.get(slot.unit_number, f"Unit {slot.unit_number} curriculum")
+                async with retrieval_lock:
+                    retrieval_res = await RAGRetrievalAgent.retrieve_context_for_slot(
+                        slot=slot,
+                        course_id=course.id,
+                        unit_topics=unit_topics,
+                        top_k=request.top_k_sources,
+                        used_chunk_ids=used_chunk_ids,
+                        used_topics=used_topics,
+                    )
+                q_data = await QuestionGenerationAgent.generate_question(
+                    slot=slot,
+                    retrieval=retrieval_res,
+                    course_name=course.name,
+                    override_provider=override_provider
+                )
+                return slot, unit_topics, retrieval_res, q_data
+
+        log_step(
+            step_name="Concurrent RAG & Formulation",
+            agent_name="Agents 2 & 3",
+            status="started",
+            message=f"Retrieving context and formulating {len(planned_slots)} questions in parallel..."
+        )
+        draft_results = await asyncio.gather(*[_retrieve_and_generate(slot) for slot in planned_slots])
+
+        for slot, unit_topics, retrieval_res, q_data in draft_results:
             log_step(
                 step_name=f"RAG Retrieval (Q{slot.question_number})",
                 agent_name="Agent 2 — Retrieval Agent",
                 status="completed",
                 message=f"Retrieved {len(retrieval_res.source_documents)} context sources from textbooks/syllabus.",
                 details={"sources": [s["document_name"] for s in retrieval_res.source_documents]}
-            )
-
-            # Agent 3: Generation
-            log_step(
-                step_name=f"Question Generation (Q{slot.question_number})",
-                agent_name="Agent 3 — Generation Agent",
-                status="started",
-                message=f"Formulating {slot.marks}-mark {slot.question_type} question using pedagogical {slot.bloom_level} action verbs..."
-            )
-            q_data = await QuestionGenerationAgent.generate_question(
-                slot=slot,
-                retrieval=retrieval_res,
-                course_name=course.name,
-                override_provider=override_provider
             )
             log_step(
                 step_name=f"Question Generation (Q{slot.question_number})",
@@ -179,6 +187,12 @@ class AgenticGenerationOrchestrator:
                     f"Question generation failed validation after {max_revisions} attempts for Q{slot.question_number} "
                     f"(Unit {slot.unit_number}, {slot.bloom_level}, {slot.course_outcome}): {val_res.feedback_notes}"
                 )
+
+            if q_data.get("insufficient_context") or not (q_data.get("question_text") or "").strip():
+                q_data["question_text"] = (
+                    f"[FACULTY REVIEW REQUIRED — Insufficient retrieved syllabus/textbook evidence for Unit {slot.unit_number} ({slot.course_outcome})]"
+                )
+                q_data["reasoning"] = f"[FACULTY REVIEW REQUIRED] {q_data.get('reasoning', '')}".strip()
 
             log_step(
                 step_name=f"Question Validation (Q{slot.question_number})",

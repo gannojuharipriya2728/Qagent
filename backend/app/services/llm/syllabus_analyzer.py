@@ -1,7 +1,7 @@
 import json
 import logging
 from typing import Dict, Any, Optional, List
-from app.services.llm.factory import get_llm_provider
+from app.services.llm.factory import get_llm_provider_with_fallback
 
 logger = logging.getLogger("qagent.syllabus_analyzer")
 
@@ -79,7 +79,7 @@ SYLLABUS CONTENT:
 """
 
         try:
-            llm = get_llm_provider(override_provider)
+            llm = get_llm_provider_with_fallback(override_provider)
             result = await llm.generate_json(
                 prompt=user_prompt,
                 system_prompt=cls.SYSTEM_PROMPT,

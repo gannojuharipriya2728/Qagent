@@ -121,15 +121,15 @@ class OpenRouterProvider(BaseLLMProvider):
                         
                         msg = choices[0].get("message") or {}
                         content = msg.get("content")
-                        if content is None:
-                            # Fallbacks for reasoning or text completions
-                            content = msg.get("reasoning") or choices[0].get("text") or ""
-                        elif isinstance(content, list):
+                        if isinstance(content, list):
                             # Multi-part content support
                             content = "".join(
                                 part.get("text", "") if isinstance(part, dict) else str(part)
                                 for part in content
                             )
+                        if not content or not str(content).strip():
+                            # Fallbacks for reasoning or text completions
+                            content = msg.get("reasoning") or choices[0].get("text") or ""
                         
                         content_str = str(content or "").strip()
                         if not content_str:
@@ -170,20 +170,35 @@ class OpenRouterProvider(BaseLLMProvider):
         prompt: str,
         system_prompt: Optional[str] = None,
         temperature: float = 0.2,
-        max_tokens: int = 2048
+        max_tokens: int = 4096
     ) -> Dict[str, Any]:
         json_system_prompt = (
             (system_prompt or "You are an expert academic assessment AI.")
-            + "\nCRITICAL REQUIREMENT: Output MUST be a strictly valid JSON object. Do not include markdown preamble, commentary, or text outside the JSON structure."
+            + "\nCRITICAL REQUIREMENT: Output MUST be a strictly valid JSON object. Do not include thinking steps, markdown preamble, commentary, or text outside the JSON structure."
         )
+        effective_max_tokens = max(max_tokens, 4096)
 
         raw_text = await self.generate_text(
             prompt=prompt,
             system_prompt=json_system_prompt,
             temperature=temperature,
-            max_tokens=max_tokens
+            max_tokens=effective_max_tokens
         )
-        return self._extract_json_from_text(raw_text)
+        try:
+            return self._extract_json_from_text(raw_text)
+        except ValueError:
+            # Retry once with stricter instruction in case a reasoning model spent tokens on preamble
+            retry_prompt = (
+                prompt
+                + "\n\nIMPORTANT: Do NOT write any thinking process or explanation. Output ONLY the raw JSON object starting with { and ending with }."
+            )
+            retry_text = await self.generate_text(
+                prompt=retry_prompt,
+                system_prompt=json_system_prompt,
+                temperature=0.1,
+                max_tokens=effective_max_tokens
+            )
+            return self._extract_json_from_text(retry_text)
 
     def _try_parse_or_repair(self, s: str) -> Optional[Any]:
         if not s:

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { 
+import {
   UploadCloud, Trash2, Search, Filter, Eye, CheckCircle2, AlertCircle, Clock, Plus, X, Layers,
-  BookOpen, Sparkles, ArrowRight
+  BookOpen, Sparkles, ArrowRight, Check
 } from 'lucide-react';
 import { api, type Resource, type Course } from '../api/client';
 import { CreateCourseModal } from '../components/CreateCourseModal';
@@ -18,7 +18,7 @@ export const ResourceManagementPage: React.FC<ResourceManagementPageProps> = ({
   const [selectedCourseId, setSelectedCourseId] = useState<number | ''>('');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeUnitTab, setActiveUnitTab] = useState<string>('all'); // 'all', 'general', '1', '2', '3', '4', '5'
-  
+
   // Course creation modal state
   const [showCourseModal, setShowCourseModal] = useState(false);
 
@@ -122,7 +122,7 @@ export const ResourceManagementPage: React.FC<ResourceManagementPageProps> = ({
       });
       clearInterval(progressTimer);
       setUploadStepIndex(UPLOAD_STEPS.length - 1);
-      
+
       setTimeout(() => {
         setShowUploadModal(false);
         setUploadFile(null);
@@ -160,7 +160,7 @@ export const ResourceManagementPage: React.FC<ResourceManagementPageProps> = ({
     const matchesSearch = r.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       r.file_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       r.document_type.toLowerCase().includes(searchQuery.toLowerCase());
-    
+
     if (!matchesSearch) return false;
 
     if (activeUnitTab === 'all') return true;
@@ -170,7 +170,7 @@ export const ResourceManagementPage: React.FC<ResourceManagementPageProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      
+
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -197,7 +197,7 @@ export const ResourceManagementPage: React.FC<ResourceManagementPageProps> = ({
             className="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-800 rounded-xl text-xs font-bold border border-slate-300 shadow-sm flex items-center space-x-1.5 transition-all"
           >
             <Plus className="w-4 h-4 text-indigo-600" />
-            <span>+ Create Course</span>
+            <span>Create Course</span>
           </button>
 
           <button
@@ -422,7 +422,7 @@ export const ResourceManagementPage: React.FC<ResourceManagementPageProps> = ({
                 </div>
               </div>
               {!isUploading && (
-                <button 
+                <button
                   onClick={() => setShowUploadModal(false)}
                   className="text-slate-400 hover:text-slate-700 p-1"
                 >
@@ -450,24 +450,24 @@ export const ResourceManagementPage: React.FC<ResourceManagementPageProps> = ({
                     const isDone = uploadStepIndex > sIdx;
                     const isCurrent = uploadStepIndex === sIdx;
                     return (
-                      <div 
+                      <div
                         key={sIdx}
                         className={`flex items-center space-x-2.5 p-2 rounded-xl text-xs font-semibold transition-all ${
-                          isDone 
-                            ? 'bg-emerald-50 text-emerald-800' 
-                            : isCurrent 
-                            ? 'bg-indigo-50 text-indigo-900 ring-1 ring-indigo-200' 
+                          isDone
+                            ? 'bg-emerald-50 text-emerald-800'
+                            : isCurrent
+                            ? 'bg-indigo-50 text-indigo-900 ring-1 ring-indigo-200'
                             : 'text-slate-400'
                         }`}
                       >
                         <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                          isDone 
-                            ? 'bg-emerald-600 text-white' 
-                            : isCurrent 
-                            ? 'bg-indigo-600 text-white animate-pulse' 
+                          isDone
+                            ? 'bg-emerald-600 text-white'
+                            : isCurrent
+                            ? 'bg-blue-700 text-white'
                             : 'bg-slate-200 text-slate-600'
                         }`}>
-                          {isDone ? '✓' : sIdx + 1}
+                          {isDone ? <Check className="w-3 h-3" strokeWidth={2.25} /> : sIdx + 1}
                         </div>
                         <span className="truncate">{stepName}</span>
                       </div>
@@ -475,8 +475,8 @@ export const ResourceManagementPage: React.FC<ResourceManagementPageProps> = ({
                   })}
                 </div>
 
-                <p className="text-[11px] text-slate-500 text-center italic">
-                  Autonomous agents are parsing sections, extracting topics, and creating vector embeddings...
+                <p className="text-[11px] text-slate-500 text-center">
+                  Parsing document sections, extracting curriculum topics, and indexing vector embeddings...
                 </p>
               </div>
             ) : (
@@ -589,7 +589,7 @@ export const ResourceManagementPage: React.FC<ResourceManagementPageProps> = ({
                   <p className="text-xs text-slate-500">{inspectResource.title} ({inspectResource.chunks?.length || 0} Chunks)</p>
                 </div>
               </div>
-              <button 
+              <button
                 onClick={() => setInspectResource(null)}
                 className="text-slate-400 hover:text-slate-700 p-1"
               >
