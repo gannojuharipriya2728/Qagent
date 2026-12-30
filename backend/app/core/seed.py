@@ -271,6 +271,9 @@ SAMPLE_RESOURCES = [
 ]
 
 async def seed_database(db: AsyncSession):
+    admin_pwd = os.getenv("DEMO_ADMIN_PASSWORD") or "AdminPassword123!"
+    faculty_pwd = os.getenv("DEMO_FACULTY_PASSWORD") or "FacultyPassword123!"
+
     # 1. Seed Users
     stmt_admin = select(User).where(User.email == "admin@academic.edu")
     if not (await db.execute(stmt_admin)).scalar_one_or_none():
@@ -278,7 +281,7 @@ async def seed_database(db: AsyncSession):
             email="admin@academic.edu",
             full_name="Academic Administrator",
             department="Dean of Academic Affairs",
-            hashed_password=get_password_hash("AdminPassword123!"),
+            hashed_password=get_password_hash(admin_pwd),
             role="admin",
             is_active=True
         )
@@ -290,7 +293,7 @@ async def seed_database(db: AsyncSession):
             email="faculty@academic.edu",
             full_name="Dr. Alan Turing",
             department="Computer Science & Engineering",
-            hashed_password=get_password_hash("FacultyPassword123!"),
+            hashed_password=get_password_hash(faculty_pwd),
             role="faculty",
             is_active=True
         )
