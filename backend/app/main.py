@@ -22,6 +22,13 @@ from app.services.llm.factory import get_llm_provider
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.SEED_DEMO_DATA:
+        try:
+            async with AsyncSessionLocal() as db:
+                await seed_database(db)
+            logger.info("DEMO_SEED_COMPLETED")
+        except Exception:
+            logger.exception("DEMO_SEED_FAILED")
     yield
 
 app = FastAPI(
