@@ -213,9 +213,8 @@ class Settings(BaseSettings):
                 if origin not in origins:
                     origins.append(origin)
         
-        # Enforce no wildcard origin in production
-        if self.ENVIRONMENT.lower() == "production":
-            origins = [o for o in origins if o != "*"]
+        # Normalize trailing slashes and enforce no wildcard origin when credentials are enabled
+        origins = [o.rstrip("/") for o in origins if o.strip() and o.strip() != "*"]
 
         return origins
 
