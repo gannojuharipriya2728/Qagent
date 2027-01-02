@@ -1,7 +1,6 @@
 from typing import Dict, Any, Optional
 import logging
-from app.core.config import settings
-from app.services.llm.factory import get_llm_provider_with_fallback
+from app.services.llm.deterministic_provider import DeterministicAcademicProvider
 from app.services.agents.requirement_agent import PlannedQuestionSlot
 from app.services.agents.retrieval_agent import RetrievalResult
 from app.services.agents.refinement_agent import AcademicRefinementEngine
@@ -12,7 +11,7 @@ class QuestionGenerationAgent:
     """
     Agent 3: Question Generation Agent
     Synthesizes academic university examination questions grounded strictly in
-    retrieved syllabus & textbook context using the OpenRouter AI model (NVIDIA Nemotron).
+    retrieved syllabus & textbook context using the deterministic RAG synthesis engine.
     """
 
     SYSTEM_PROMPT = """You are an expert university examination paper setter, curriculum analyst, Bloom's Taxonomy specialist, and academic assessment designer.
@@ -87,20 +86,18 @@ OUTPUT JSON SCHEMA:
 """
 
         try:
-            provider_name = (override_provider or settings.LLM_PROVIDER).lower().strip()
-            model_name = settings.OPENROUTER_MODEL if provider_name == "openrouter" else (settings.NVIDIA_MODEL if provider_name == "nvidia" else "local")
             logger.info(
-                "LLM_GENERATION_START",
+                "DETERMINISTIC_RAG_GENERATION_START",
                 extra={
-                    "provider": provider_name,
-                    "model": model_name,
+                    "provider": "deterministic",
+                    "model": "deterministic-rule-engine",
                     "agent": "question_generator",
                     "unit": slot.unit_number,
                     "co": slot.course_outcome,
                 },
             )
-            llm = get_llm_provider_with_fallback(override_provider)
-            result = await llm.generate_json(
+            engine = DeterministicAcademicProvider()
+            result = await engine.generate_json(
                 prompt=user_prompt,
                 system_prompt=QuestionGenerationAgent.SYSTEM_PROMPT,
                 max_tokens=4096
@@ -110,7 +107,7 @@ OUTPUT JSON SCHEMA:
             q_text = result.get("question_text") or result.get("question") or ""
             sub_qs = result.get("sub_questions")
             
-            # If slot requested sub-questions but LLM didn't format sub_questions array, synthesize from parts
+            # If slot requested sub-questions but synthesis didn't format sub_questions array, synthesize from parts
             if slot.has_sub_questions and not sub_qs and slot.sub_question_parts:
                 sub_qs = []
                 for p in slot.sub_question_parts:
@@ -134,18 +131,16 @@ OUTPUT JSON SCHEMA:
             if not result.get("source_topics"):
                 result["source_topics"] = retrieval.source_topics
 
-            if provider_name == "deterministic":
-                result = AcademicRefinementEngine.refine_question_payload(
-                    slot=slot,
-                    q_data=result,
-                    retrieved_context=retrieval.assembled_context,
-                )
+            result = AcademicRefinementEngine.refine_question_payload(
+                slot=slot,
+                q_data=result,
+                retrieved_context=retrieval.assembled_context,
+            )
 
             return result
 
         except Exception as e:
-            logger.error(f"OpenRouter AI question generation failed for Unit {slot.unit_number}: {e}")
+            logger.error(f"Deterministic RAG question generation failed for Unit {slot.unit_number}: {e}")
             raise RuntimeError(
-                f"OpenRouter AI generation failed for Unit {slot.unit_number} (CO: {slot.course_outcome}). "
-                f"Error: {e}. Please verify OPENROUTER_API_KEY, model availability, quota, or network connectivity."
+                f"Deterministic RAG generation failed for Unit {slot.unit_number} (CO: {slot.course_outcome}). Error: {e}."
             )

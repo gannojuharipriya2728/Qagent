@@ -32,7 +32,7 @@ python-docx>=1.1.0,<2.0.0
 numpy>=1.26.0,<3.0.0
 reportlab>=4.2.0,<5.0.0
 
-# --- Outbound HTTP (OpenRouter / NVIDIA NIM) ---------------------------------
+# --- Testing (ASGI TestClient) ----------------------------------------------
 httpx>=0.28.0,<1.0.0
 
 # --- Optional S3-compatible object storage (STORAGE_PROVIDER=s3) -------------

@@ -132,22 +132,14 @@ For immediate demonstration and viva presentation, the database comes pre-seeded
 
 ## ⚙️ Environment Variables (.env)
 
-The application uses OpenRouter as the primary LLM gateway to NVIDIA Nemotron 3.5 Lightning:
+QAgent operates 100% locally with a pure RAG + deterministic synthesis engine — **zero external LLM API keys or paid AI services are required**:
 
 ```env
-# Primary LLM Provider: "openrouter" (or "deterministic" for offline unit test mocks)
-LLM_PROVIDER=openrouter
+# Pure RAG + Deterministic Synthesis Engine
+GENERATION_ENGINE=deterministic-rag
 
-# OpenRouter Configuration:
-OPENROUTER_API_KEY=your-openrouter-api-key-here
-OPENROUTER_MODEL=nvidia/nemotron-3.5-lightning:free
-OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
-OPENROUTER_SITE_URL=http://localhost:5173
-OPENROUTER_APP_NAME=QAgent
-
-# If using Ollama:
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=mistral
+# Database (SQLite locally, Neon PostgreSQL in production)
+DATABASE_URL=sqlite+aiosqlite:///./data/academic_rag.db
 ```
 
 ---
@@ -183,23 +175,19 @@ QAgent uses SQLAlchemy Async ORM (SQLite locally at `data/academic_rag.db`, Post
 
 ---
 
-## 🔬 RAG-Only Deterministic Mode & Demonstration Guide
+## 🔬 RAG-Only Deterministic Architecture & Demonstration Guide
 
-To run completely offline without external LLM API keys or rate limits, set in `.env`:
-```env
-LLM_PROVIDER=deterministic
-LLM_FALLBACK_CHAIN=
-```
+QAgent runs completely self-contained without external LLM APIs, API keys, or rate limits (`GENERATION_ENGINE=deterministic-rag`):
 1. **Start Backend:** `uvicorn asgi:app --host 127.0.0.1 --port 8000 --reload`
 2. **Start Frontend:** `npm --prefix frontend run dev` and open `http://localhost:5173`.
 3. **Demo Flow:** Sign in as Faculty → inspect **Faculty Profile** → upload or review unit notes in **Syllabus & Sources** → build a 20M or 70M blueprint in **Generate Paper** → execute the 5-Agent Synthesis Pipeline → inspect and export PDF in **Paper Studio**.
 
 ### Verified Test Summary
-- **Backend Suite (`python -m pytest backend/tests -v`):** 85 passed, 2 skipped (live OpenRouter network tests), 0 failed.
+- **Backend Suite (`python -m pytest backend/tests -v`):** 62 passed, 0 skipped, 0 failed.
 - **Frontend Build (`npm --prefix frontend run build`):** `tsc -b && vite build` passed (0 errors).
 - **Frontend Lint (`npm --prefix frontend run lint`):** 0 errors (23 pre-existing warnings).
 
 ### Known Limitations
 - **Sparse unit content:** Units with insufficient indexed textbook/syllabus sentences are flagged `[FACULTY REVIEW REQUIRED]` rather than fabricated (e.g., CS401 Unit 1 requires uploading Unit 1 notes/syllabus).
-- **Deterministic phrasing:** In `LLM_PROVIDER=deterministic` mode, questions follow structured academic templates rather than free-form LLM prose.
+- **Deterministic phrasing:** Questions are synthesized deterministically from retrieved RAG chunks and structured academic templates without external generative AI prose.
 - **Cloud file storage:** `STORAGE_PROVIDER=local` on Render uses ephemeral disk for raw uploaded files (parsed chunks persist in PostgreSQL).

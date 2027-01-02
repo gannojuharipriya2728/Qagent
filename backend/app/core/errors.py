@@ -20,8 +20,6 @@ MAX_DETAIL_LENGTH = 300
 def _secret_values() -> Iterable[str]:
     candidates = [
         settings.SECRET_KEY,
-        getattr(settings, "OPENROUTER_API_KEY", ""),
-        getattr(settings, "NVIDIA_API_KEY", ""),
         getattr(settings, "S3_SECRET_ACCESS_KEY", ""),
         getattr(settings, "S3_ACCESS_KEY_ID", ""),
         getattr(settings, "DATABASE_URL", ""),

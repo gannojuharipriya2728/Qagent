@@ -182,12 +182,6 @@ class AgenticGenerationOrchestrator:
                 )
                 attempt += 1
 
-            if not val_res.is_valid and override_provider != "deterministic" and settings.LLM_PROVIDER == "openrouter":
-                raise RuntimeError(
-                    f"Question generation failed validation after {max_revisions} attempts for Q{slot.question_number} "
-                    f"(Unit {slot.unit_number}, {slot.bloom_level}, {slot.course_outcome}): {val_res.feedback_notes}"
-                )
-
             if q_data.get("insufficient_context") or not (q_data.get("question_text") or "").strip():
                 q_data["question_text"] = (
                     f"[FACULTY REVIEW REQUIRED — Insufficient retrieved syllabus/textbook evidence for Unit {slot.unit_number} ({slot.course_outcome})]"

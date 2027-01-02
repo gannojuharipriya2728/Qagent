@@ -19,7 +19,6 @@ from app.api.generate import router as generate_router
 from app.api.papers import router as papers_router
 from app.api.admin import router as admin_router
 from app.api.ai import router as ai_router
-from app.services.llm.factory import get_llm_provider
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -173,8 +172,6 @@ async def health_check():
     except Exception:
         storage_status = "error"
 
-    active_model = settings.NVIDIA_MODEL if settings.LLM_PROVIDER == "nvidia" else settings.OPENROUTER_MODEL
-
     return {
         "status": "healthy" if db_status == "connected" else "degraded",
         "service": settings.PROJECT_NAME,
@@ -184,8 +181,9 @@ async def health_check():
         "database_driver": settings.SAFE_DATABASE_INFO.get("driver"),
         "storage_provider": settings.STORAGE_PROVIDER,
         "storage": storage_status,
-        "llm_provider": settings.LLM_PROVIDER,
-        "llm_model": active_model
+        "generation_engine": settings.GENERATION_ENGINE,
+        "llm_provider": "deterministic",
+        "llm_model": "deterministic-rule-engine"
     }
 
 @app.get("/health/db", tags=["Health"])
@@ -228,79 +226,13 @@ async def health_db_check():
 @app.get(f"{settings.API_V1_STR}/health/llm", tags=["Health"])
 async def health_llm_check():
     """
-    Safe diagnostic endpoint for LLM provider configuration.
-    Never returns secrets, authorization headers, or API keys.
+    Safe diagnostic endpoint for the deterministic RAG synthesis engine.
+    Operates 100% locally with zero external LLM APIs or keys.
     """
-    provider = settings.LLM_PROVIDER.lower().strip()
-    if provider == "nvidia":
-        model = settings.NVIDIA_MODEL
-        is_configured = bool(settings.NVIDIA_API_KEY and settings.NVIDIA_API_KEY.strip())
-    elif provider == "openrouter":
-        model = settings.OPENROUTER_MODEL
-        is_configured = bool(settings.OPENROUTER_API_KEY and settings.OPENROUTER_API_KEY.strip())
-    elif provider == "ollama":
-        model = settings.OLLAMA_MODEL
-        is_configured = bool(settings.OLLAMA_BASE_URL and settings.OLLAMA_BASE_URL.strip())
-    else:
-        model = "deterministic-rule-engine"
-        is_configured = True
-
     return {
-        "provider": provider,
-        "model": model,
-        "configured": is_configured
-    }
-
-
-# =================================================================
-# LLM DIAGNOSTIC & RUNTIME VERIFICATION ENDPOINTS (SAFE & NON-SECRET)
-# =================================================================
-
-@app.get("/debug/llm-config", tags=["Diagnostics"])
-@app.get(f"{settings.API_V1_STR}/debug/llm-config", tags=["Diagnostics"])
-async def debug_llm_config(_: None = Depends(require_diagnostics_enabled)):
-    """
-    Diagnostic endpoint returning LLM configuration and key presence.
-    Never exposes actual keys or secrets.
-    """
-    configured_provider = settings.LLM_PROVIDER.lower().strip()
-    resolved_provider = configured_provider if configured_provider in ["openrouter", "nvidia", "ollama", "deterministic"] else "openrouter"
-    
-    if resolved_provider == "openrouter":
-        model = settings.OPENROUTER_MODEL
-        base_url = settings.OPENROUTER_BASE_URL
-    elif resolved_provider == "nvidia":
-        model = settings.NVIDIA_MODEL
-        base_url = settings.NVIDIA_BASE_URL
-    elif resolved_provider == "ollama":
-        model = settings.OLLAMA_MODEL
-        base_url = settings.OLLAMA_BASE_URL
-    else:
-        model = "deterministic-rule-engine"
-        base_url = "local"
-
-    return {
-        "configured_provider": configured_provider,
-        "resolved_provider": resolved_provider,
-        "model": model,
-        "base_url": base_url,
-        "openrouter_key_configured": bool(settings.OPENROUTER_API_KEY and settings.OPENROUTER_API_KEY.strip()),
-        "nvidia_key_configured": bool(settings.NVIDIA_API_KEY and settings.NVIDIA_API_KEY.strip())
-    }
-
-
-@app.get("/debug/llm-provider-path", tags=["Diagnostics"])
-@app.get(f"{settings.API_V1_STR}/debug/llm-provider-path", tags=["Diagnostics"])
-async def debug_llm_provider_path(_: None = Depends(require_diagnostics_enabled)):
-    """
-    Instantiates the LLM provider through the same centralized factory used by
-    the agentic workflow and reports the concrete runtime class and configuration.
-    """
-    provider_inst = get_llm_provider()
-    return {
-        "provider_class": provider_inst.__class__.__name__,
-        "provider": getattr(provider_inst, "provider_name", settings.LLM_PROVIDER.lower().strip()),
-        "model": getattr(provider_inst, "model", settings.OPENROUTER_MODEL)
+        "provider": "deterministic",
+        "model": "deterministic-rule-engine",
+        "configured": True
     }
 
 

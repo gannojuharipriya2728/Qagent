@@ -452,7 +452,7 @@ export const GeneratePaperWizard: React.FC<GeneratePaperWizardProps> = ({
     { num: 2, title: 'Exam Headers', desc: 'Pattern & Duration' },
     { num: 3, title: 'Pattern Builder', desc: 'Sections & Choices' },
     { num: 4, title: 'Distributions', desc: 'CO & Bloom' },
-    { num: 5, title: 'AI Synthesis', desc: '5-Agent Pipeline' }
+    { num: 5, title: 'RAG Synthesis', desc: '5-Agent Pipeline' }
   ];
 
   return (
@@ -1070,14 +1070,14 @@ export const GeneratePaperWizard: React.FC<GeneratePaperWizardProps> = ({
               disabled={calculateDiffSum() !== 100 || calculateBloomSum() !== 100}
               className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-300 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-500/20 flex items-center space-x-2"
             >
-              <span>Next: AI Synthesis Plan</span>
+              <span>Next: RAG Synthesis Plan</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
         </div>
       )}
 
-      {/* STEP 5: AI Synthesis Review & Live Workflow */}
+      {/* STEP 5: RAG Synthesis Review & Live Workflow */}
       {step === 5 && (
         <div className="space-y-6">
           {!isGenerating && stepsLog.length === 0 ? (

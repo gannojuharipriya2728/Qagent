@@ -1,63 +1,15 @@
-import json
 import logging
-from typing import Dict, Any, Optional, List
-from app.services.llm.factory import get_llm_provider_with_fallback
+from typing import Dict, Any, Optional
 
 logger = logging.getLogger("qagent.syllabus_analyzer")
 
+
 class SyllabusAnalyzer:
     """
-    AI-Driven Syllabus Analysis Service.
+    Deterministic Rule-Based Syllabus Analysis Service.
     Extracts structured academic course metadata, unit topics, and authentic Course Outcomes (COs)
-    using the OpenRouter LLM gateway (NVIDIA Nemotron).
+    from syllabus text without external LLM or API calls.
     """
-
-    SYSTEM_PROMPT = """You are an expert University Curriculum Analyst, ABET/NBA Accreditation Specialist, and Academic Assessment Designer.
-Your task is to analyze raw university syllabus text and extract a completely structured, authenticated curriculum JSON.
-
-CRITICAL EXTRACTION RULES:
-1. STRICT ACCURACY: Extract ONLY information actually present in the document. Extract units and topics exactly as stated in the syllabus.
-2. AUTHENTIC COURSE OUTCOMES: Extract ONLY the Course Outcomes that actually appear in the text.
-   - If the syllabus lists CO1, CO2, CO3, extract ONLY those 3 COs.
-   - DO NOT fabricate, guess, or create CO4 or CO5 if they do not exist.
-3. BLOOM TAXONOMY ATTRIBUTION:
-   - If Bloom cognitive level is explicitly written in the syllabus (e.g. "Bloom: Apply", "L3", "K4"), set bloom_level to the level and bloom_source to "explicit".
-   - If Bloom level is deduced from the outcome action verb (e.g. "Analyze...", "Design..."), set bloom_level to the deduced level and bloom_source to "inferred".
-   - If completely undetermined, set bloom_level to null and bloom_source to "not_configured".
-4. NEVER INVENT:
-   - Do NOT invent missing units, topics, COs, course codes, or Bloom levels.
-   - If information is missing or not provided, return null or empty list as appropriate.
-5. OUTPUT FORMAT: Return ONLY a valid JSON object strictly matching the schema below. Start your output directly with '{' and do NOT output thinking traces, reasoning steps, or markdown commentary.
-
-SCHEMA:
-{
-  "course": {
-    "code": "string (e.g. IT701PC) or null",
-    "title": "string (e.g. Information Security) or null",
-    "department": "string or null",
-    "semester": "string (e.g. IV Year I Semester) or null",
-    "academic_year": "string or null",
-    "description": "string or null",
-    "objectives": ["string"]
-  },
-  "units": [
-    {
-      "unit_number": 1,
-      "title": "string",
-      "topics": "string (detailed paragraph/list of topics)",
-      "subtopics": ["string"]
-    }
-  ],
-  "course_outcomes": [
-    {
-      "code": "CO1",
-      "description": "string",
-      "bloom_level": "Remember|Understand|Apply|Analyze|Evaluate|Create|null",
-      "bloom_source": "explicit|inferred|not_configured"
-    }
-  ]
-}
-"""
 
     @classmethod
     async def analyze_syllabus_text(
@@ -68,43 +20,8 @@ SCHEMA:
         if not text or len(text.strip()) < 50:
             raise ValueError("Syllabus text is too brief to extract meaningful curriculum structure.")
 
-        llm = None
-        # Truncate text if excessively large while preserving syllabus core
-        truncated_text = text[:12000]
-
-        user_prompt = f"""Analyze the following university syllabus text and produce the structured curriculum JSON:
-
-SYLLABUS CONTENT:
-{truncated_text}
-"""
-
-        try:
-            llm = get_llm_provider_with_fallback(override_provider)
-            result = await llm.generate_json(
-                prompt=user_prompt,
-                system_prompt=cls.SYSTEM_PROMPT,
-                max_tokens=4096
-            )
-            return cls._validate_and_normalize(result, raw_text=text)
-        except Exception as e:
-            logger.warning(f"OpenRouter LLM analysis exception: {e}. Attempting document text extraction fallback...")
-            try:
-                fallback_norm = cls._validate_and_normalize({}, raw_text=text)
-                if fallback_norm.get("code") and fallback_norm.get("units"):
-                    logger.info("Successfully extracted curriculum structure from document text.")
-                    return fallback_norm
-            except Exception:
-                pass
-
-            from app.services.llm.deterministic_provider import DeterministicAcademicProvider
-            if llm and isinstance(llm, DeterministicAcademicProvider):
-                logger.info("Executing deterministic structured parser fallback for offline mode.")
-                return cls._fallback_parse(text)
-            
-            logger.error(f"OpenRouter AI syllabus analysis failed: {e}")
-            raise RuntimeError(
-                f"OpenRouter AI syllabus analysis failed: {e}. Please verify OPENROUTER_API_KEY, model availability, quota, or network connectivity."
-            )
+        parsed = cls._fallback_parse(text)
+        return cls._validate_and_normalize(parsed, raw_text=text)
 
     @classmethod
     def _validate_and_normalize(cls, data: Any, raw_text: str = "") -> Dict[str, Any]:
