@@ -71,12 +71,42 @@ Base = declarative_base()
 
 _tables_initialized = False
 
+
+def _sync_missing_columns(sync_conn):
+    """Safely adds any model columns missing from pre-existing tables (e.g. Neon upgrades)."""
+    from sqlalchemy import inspect, text
+    inspector = inspect(sync_conn)
+    existing_tables = set(inspector.get_table_names())
+    for table in Base.metadata.sorted_tables:
+        if table.name not in existing_tables:
+            continue
+        existing_cols = {c["name"] for c in inspector.get_columns(table.name)}
+        for col in table.columns:
+            if col.name in existing_cols:
+                continue
+            col_type = col.type.compile(dialect=sync_conn.dialect)
+            default_sql = ""
+            if col.default is not None and isinstance(col.default.arg, (str, int, float, bool)):
+                val = col.default.arg
+                if isinstance(val, bool):
+                    default_sql = f" DEFAULT {'TRUE' if val else 'FALSE'}"
+                elif isinstance(val, str):
+                    safe_val = val.replace("'", "''")
+                    default_sql = f" DEFAULT '{safe_val}'"
+                else:
+                    default_sql = f" DEFAULT {val}"
+            stmt = f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {col_type}{default_sql}'
+            sync_conn.execute(text(stmt))
+            logger.info(f"Added missing column {table.name}.{col.name} ({col_type})")
+
+
 async def get_db():
     global _tables_initialized
     if not _tables_initialized:
         try:
             async with engine.begin() as conn:
                 await conn.run_sync(Base.metadata.create_all)
+                await conn.run_sync(_sync_missing_columns)
         except Exception as e:
             logger.warning(f"Lazy table creation notice: {e}")
         finally:
